@@ -6,6 +6,8 @@
  marshmallow-jsonschema translates marshmallow schemas into
  JSON Schema Draft v7 compliant jsonschema. See http://json-schema.org/
 
+ Forked from [marshmallow-jsonschema](https://github.com/fuhrysteve/marshmallow-jsonschema)
+
 #### Why would I want my schema translated to JSON?
 
 What are the use cases for this? Let's say you have a

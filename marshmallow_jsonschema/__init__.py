@@ -1,6 +1,6 @@
-from pkg_resources import get_distribution
+import importlib.metadata
 
-__version__ = get_distribution("marshmallow-jsonschema").version
+__version__ = importlib.metadata.version("marshmallow-jsonschema-2")
 __license__ = "MIT"
 
 from .base import JSONSchema

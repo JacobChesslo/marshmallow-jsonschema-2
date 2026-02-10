@@ -54,7 +54,7 @@ setup(
         "marshmallow-jsonschema marshmallow schema serialization "
         "jsonschema validation"
     ),
-    python_requires=">=3.6",
+    python_requires=">=3.8",
     classifiers=[
         "Intended Audience :: Developers",
         "License :: OSI Approved :: MIT License",
