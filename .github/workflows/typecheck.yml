@@ -17,5 +17,8 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v5
 
+      - name: Install dependencies
+        run: uv sync --group dev
+
       - name: Run ty
-        run: uvx ty check marshmallow_jsonschema
+        run: uv run ty check marshmallow_jsonschema
