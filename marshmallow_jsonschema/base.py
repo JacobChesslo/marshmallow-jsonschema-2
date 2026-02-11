@@ -1,16 +1,15 @@
+from __future__ import annotations
+
 import datetime
 import decimal
+import typing
 import uuid
 from enum import Enum
 from inspect import isclass
-import typing
 
-from marshmallow import fields, missing, Schema, validate
+from marshmallow import EXCLUDE, INCLUDE, RAISE, Schema, fields, missing, validate
 from marshmallow.class_registry import get_class
 from marshmallow.decorators import post_dump
-from marshmallow.utils import _Missing
-
-from marshmallow import INCLUDE, EXCLUDE, RAISE
 
 try:
     from marshmallow_union import Union
@@ -128,7 +127,7 @@ def _resolve_additional_properties(cls) -> bool:
         return True
     else:
         # This is probably unreachable as of marshmallow 3.16.0
-        raise UnsupportedValueError("Unknown value %s for `unknown`" % unknown)
+        raise UnsupportedValueError(f"Unknown value {unknown} for `unknown`")
 
 
 class JSONSchema(Schema):
@@ -146,13 +145,13 @@ class JSONSchema(Schema):
                                    Note: For the marshmallow scheme, also need to enable
                                    ordering of fields too (via `class Meta`, attribute `ordered`).
         """
-        self._nested_schema_classes: typing.Dict[str, typing.Dict[str, typing.Any]] = {}
+        self._nested_schema_classes: dict[str, dict[str, typing.Any]] = {}
         self.nested = kwargs.pop("nested", False)
         self.props_ordered = kwargs.pop("props_ordered", False)
-        setattr(self.opts, "ordered", self.props_ordered)
+        self.opts.ordered = self.props_ordered
         super().__init__(*args, **kwargs)
 
-    def get_properties(self, obj) -> typing.Dict[str, typing.Dict[str, typing.Any]]:
+    def get_properties(self, obj) -> dict[str, dict[str, typing.Any]]:
         """Fill out properties field."""
         properties = self.dict_class()
 
@@ -164,28 +163,28 @@ class JSONSchema(Schema):
             else:
                 fields_items_sequence = sorted(obj.fields.items())
 
-        for field_name, field in fields_items_sequence:
+        for _field_name, field in fields_items_sequence:
             schema = self._get_schema_for_field(obj, field)
-            properties[
-                field.metadata.get("name") or field.data_key or field.name
-            ] = schema
+            properties[field.metadata.get("name") or field.data_key or field.name] = (
+                schema
+            )
 
         return properties
 
-    def get_required(self, obj) -> typing.Union[typing.List[str], _Missing]:
+    def get_required(self, obj) -> list[str] | typing.Any:
         """Fill out required field."""
-        required = []
+        required: list[str] = []
         if callable(obj):
             field_items_iterable = sorted(obj().fields.items())
         else:
             field_items_iterable = sorted(obj.fields.items())
-        for field_name, field in field_items_iterable:
+        for _field_name, field in field_items_iterable:
             if field.required:
                 required.append(field.data_key or field.name)
 
         return required or missing
 
-    def _from_python_type(self, obj, field, pytype) -> typing.Dict[str, typing.Any]:
+    def _from_python_type(self, obj, field, pytype) -> dict[str, typing.Any]:
         """Get schema definition from python type."""
         json_schema = {"title": field.attribute or field.name or ""}
 
@@ -195,8 +194,12 @@ class JSONSchema(Schema):
         if field.dump_only:
             json_schema["readOnly"] = True
 
-        if field.default is not missing and not callable(field.default):
-            json_schema["default"] = field.default
+        # Support both marshmallow 3.x (default) and 4.x (dump_default)
+        field_default = getattr(
+            field, "dump_default", getattr(field, "default", missing)
+        )
+        if field_default is not missing and not callable(field_default):
+            json_schema["default"] = field_default
 
         if ALLOW_ENUMS and isinstance(field, EnumField):
             json_schema["enum"] = self._get_enum_values(field)
@@ -225,7 +228,7 @@ class JSONSchema(Schema):
             )
         return json_schema
 
-    def _get_enum_values(self, field) -> typing.List[str]:
+    def _get_enum_values(self, field) -> list[str]:
         assert ALLOW_ENUMS and isinstance(field, EnumField)
 
         if field.load_by == LoadDumpOptions.value:
@@ -237,9 +240,7 @@ class JSONSchema(Schema):
 
         return [value.name for value in field.enum]
 
-    def _from_union_schema(
-        self, obj, field
-    ) -> typing.Dict[str, typing.List[typing.Any]]:
+    def _from_union_schema(self, obj, field) -> dict[str, list[typing.Any]]:
         """Get a union type schema. Uses anyOf to allow the value to be any of the provided sub fields"""
         assert ALLOW_UNIONS and isinstance(field, Union)
 
@@ -256,7 +257,7 @@ class JSONSchema(Schema):
             if issubclass(field.__class__, map_class):
                 return pytype
 
-        raise UnsupportedValueError("unsupported field type %s" % field)
+        raise UnsupportedValueError(f"unsupported field type {field}")
 
     def _get_schema_for_field(self, obj, field):
         """Get schema and validators for field."""
@@ -299,7 +300,7 @@ class JSONSchema(Schema):
             only = field.only
             exclude = field.exclude
             nested_cls = nested
-            nested_instance = nested(only=only, exclude=exclude, context=obj.context)
+            nested_instance = nested(only=only, exclude=exclude)
         elif callable(nested):
             nested_instance = nested()
             nested_type = type(nested_instance)
@@ -337,8 +338,12 @@ class JSONSchema(Schema):
                 continue
             schema[md_key] = md_val
 
-        if field.default is not missing and not callable(field.default):
-            schema["default"] = nested_instance.dump(field.default)
+        # Support both marshmallow 3.x (default) and 4.x (dump_default)
+        field_default = getattr(
+            field, "dump_default", getattr(field, "default", missing)
+        )
+        if field_default is not missing and not callable(field_default):
+            schema["default"] = nested_instance.dump(field_default)
 
         if field.many:
             schema = {
@@ -349,7 +354,7 @@ class JSONSchema(Schema):
         return schema
 
     def _schema_base(self, name):
-        return {"type": "object", "$ref": "#/definitions/{}".format(name)}
+        return {"type": "object", "$ref": f"#/definitions/{name}"}
 
     def dump(self, obj, **kwargs):
         """Take obj for later use: using class name to namespace definition."""
@@ -357,7 +362,7 @@ class JSONSchema(Schema):
         return super().dump(obj, **kwargs)
 
     @post_dump
-    def wrap(self, data, **_) -> typing.Dict[str, typing.Any]:
+    def wrap(self, data, **_) -> dict[str, typing.Any]:
         """Wrap this with the root schema definitions."""
         if self.nested:  # no need to wrap, will be in outer defs
             return data
@@ -371,6 +376,6 @@ class JSONSchema(Schema):
         root = {
             "$schema": "http://json-schema.org/draft-07/schema#",
             "definitions": self._nested_schema_classes,
-            "$ref": "#/definitions/{name}".format(name=name),
+            "$ref": f"#/definitions/{name}",
         }
         return root

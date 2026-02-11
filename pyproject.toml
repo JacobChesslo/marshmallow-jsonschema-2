@@ -21,31 +21,68 @@ keywords = [
 ]
 classifiers = [
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
     "Natural Language :: English",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.8",
     "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
-    "Programming Language :: Python :: 3.14",
 ]
-requires-python = ">=3.8"
+requires-python = ">=3.9"
 
 dependencies = [
     "marshmallow>=3.11",
 ]
 
-
 [project.urls]
 Homepage = "https://github.com/jacobchesslo/marshmallow-jsonschema-2"
 Repository = "https://github.com/jacobchesslo/marshmallow-jsonschema-2"
 
+[dependency-groups]
+dev = [
+    "coverage>=6.0.2",
+    "jsonschema>=4",
+    "pytest>=6.2.5",
+    "pytest-cov",
+    "marshmallow-enum",
+    "marshmallow-union",
+    "pre-commit>=2.15",
+    "ruff",
+    "ty",
+]
+
 [tool.setuptools.packages.find]
 exclude = ["test*"]
 
+[tool.ruff]
+target-version = "py39"
+line-length = 88
 
-[tool.black]
-target-version = ['py39', 'py310']
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "B",   # flake8-bugbear
+    "UP",  # pyupgrade
+]
+ignore = [
+    "E501",  # line too long (handled by formatter)
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["marshmallow_jsonschema"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v"
+
+[tool.coverage.run]
+source = ["marshmallow_jsonschema"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true

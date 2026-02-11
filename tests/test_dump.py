@@ -1,5 +1,6 @@
 import uuid
 from enum import Enum
+from importlib.metadata import version
 
 import pytest
 from marshmallow import Schema, fields, validate
@@ -7,7 +8,11 @@ from marshmallow_enum import EnumField
 from marshmallow_union import Union
 
 from marshmallow_jsonschema import JSONSchema, UnsupportedValueError
+
 from . import UserSchema, validate_and_dump
+
+# Check marshmallow major version for compatibility tests
+MARSHMALLOW_VERSION_MAJOR = int(version("marshmallow").split(".")[0])
 
 
 def test_dump_schema():
@@ -18,7 +23,7 @@ def test_dump_schema():
     assert len(schema.fields) > 1
 
     props = dumped["definitions"]["UserSchema"]["properties"]
-    for field_name, field in schema.fields.items():
+    for field_name, _field in schema.fields.items():
         assert field_name in props
 
 
@@ -33,7 +38,7 @@ def test_default():
 
 def test_default_callable_not_serialized():
     class TestSchema(Schema):
-        uid = fields.UUID(default=uuid.uuid4)
+        uid = fields.UUID(dump_default=uuid.uuid4)
 
     schema = TestSchema()
 
@@ -58,7 +63,7 @@ def test_metadata():
 
     class TestSchema(Schema):
         myfield = fields.String(metadata={"foo": "Bar"})
-        yourfield = fields.Integer(required=True, baz="waz")
+        yourfield = fields.Integer(required=True, metadata={"baz": "waz"})
 
     schema = TestSchema()
 
@@ -133,6 +138,9 @@ def test_nested_string_to_cls():
     assert nested_def["properties"]["foo"]["type"] == "integer"
 
 
+@pytest.mark.skip(
+    reason="Context passing to nested schemas not supported (deprecated in marshmallow 3, removed in 4)",
+)
 def test_nested_context():
     class TestNestedSchema(Schema):
         def __init__(self, *args, **kwargs):
@@ -356,7 +364,7 @@ def test_respect_default_for_nested_schema():
     class TestSchema(Schema):
         nested = fields.Nested(
             TestNestedSchema,
-            default=nested_default,
+            dump_default=nested_default,
         )
         yourfield_nested = fields.Integer(required=True)
 
@@ -392,10 +400,14 @@ def test_function():
 
     class FnSchema(Schema):
         fn_str = fields.Function(
-            lambda: "string", required=True, _jsonschema_type_mapping={"type": "string"}
+            lambda: "string",
+            required=True,
+            metadata={"_jsonschema_type_mapping": {"type": "string"}},
         )
         fn_int = fields.Function(
-            lambda: 123, required=True, _jsonschema_type_mapping={"type": "number"}
+            lambda: 123,
+            required=True,
+            metadata={"_jsonschema_type_mapping": {"type": "number"}},
         )
 
     schema = FnSchema()
@@ -512,7 +524,9 @@ def test_metadata_direct_from_field():
 
     class TestSchema(Schema):
         id = fields.Integer(required=True)
-        metadata_field = fields.String(description="Directly on the field!")
+        metadata_field = fields.String(
+            metadata={"description": "Directly on the field!"}
+        )
 
     schema = TestSchema()
 

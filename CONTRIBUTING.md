@@ -1,38 +1,84 @@
-Setting Up for Local Development
-********************************
+# Contributing
 
-1. Fork marshmallow_jsonschema on Github.
+## Setting Up for Local Development
 
-::
+1. Fork and clone the repository:
 
-    $ git clone https://github.com/jacobchesslo/marshmallow-jsonschema-2.git
-    $ cd marshmallow_jsonschema
+```bash
+git clone https://github.com/jacobchesslo/marshmallow-jsonschema-2.git
+cd marshmallow-jsonschema-2
+```
 
-2. Create a virtual environment and install all dependencies
+2. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) if you haven't already:
 
-::
+```bash
+# macOS/Linux
+curl -LsSf https://astral.sh/uv/install.sh | sh
 
-    $ make venv
+# Or with pip
+pip install uv
+```
 
-3. Install the pre-commit hooks, which will format and lint your git staged files.
+3. Install dependencies:
 
-::
+```bash
+make dev
+```
 
-    # The pre-commit CLI was installed above
-    $ pre-commit install --allow-missing-config
+4. Install pre-commit hooks (optional but recommended):
 
+```bash
+uv run pre-commit install
+```
 
-Running tests
-*************
+## Running Tests
 
-To run all tests: ::
+Run all tests:
 
-    $ pytest
+```bash
+make test
+```
 
-To run syntax checks: ::
+Run tests with coverage:
 
-    $ tox -e lint
+```bash
+make test-cov
+```
 
-(Optional) To run tests in all supported Python versions in their own virtual environments (must have each interpreter installed): ::
+Run tests across multiple Python versions:
 
-    $ tox
+```bash
+make test-all
+```
+
+## Code Quality
+
+Format code:
+
+```bash
+make format
+```
+
+Check linting:
+
+```bash
+make lint
+```
+
+Run type checking:
+
+```bash
+make typecheck
+```
+
+## Building
+
+Build the package:
+
+```bash
+make build
+```
+
+## Available Make Commands
+
+Run `make help` to see all available commands.
