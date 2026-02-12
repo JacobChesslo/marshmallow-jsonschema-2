@@ -144,11 +144,17 @@ class JSONSchema(Schema):
                                    else will using sorting, default is `False`.
                                    Note: For the marshmallow scheme, also need to enable
                                    ordering of fields too (via `class Meta`, attribute `ordered`).
+        :param List[Tuple[Custom Field Type, Python Type]] fields_to_py_types: A list of pairs of
+                                   Fields derived from the marshmallow Field class and Python
+                                   types.
         """
         self._nested_schema_classes: dict[str, dict[str, typing.Any]] = {}
         self.nested = kwargs.pop("nested", False)
         self.props_ordered = kwargs.pop("props_ordered", False)
         self.opts.ordered = self.props_ordered
+        self._marshmallow_to_py_types_pairs = (
+            kwargs.pop("fields_to_py_types", []) + MARSHMALLOW_TO_PY_TYPES_PAIRS
+        )
         super().__init__(*args, **kwargs)
 
     def get_properties(self, obj) -> dict[str, dict[str, typing.Any]]:
@@ -253,7 +259,7 @@ class JSONSchema(Schema):
 
     def _get_python_type(self, field):
         """Get python type based on field subclass"""
-        for map_class, pytype in MARSHMALLOW_TO_PY_TYPES_PAIRS:
+        for map_class, pytype in self._marshmallow_to_py_types_pairs:
             if issubclass(field.__class__, map_class):
                 return pytype
 
