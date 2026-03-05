@@ -56,6 +56,7 @@ PY_TO_JSON_TYPES_MAP = {
     int: {"type": "integer"},
     bool: {"type": "boolean"},
     Enum: {"type": "string"},
+    fields._ContantT: {"type": "constant"},
 }
 
 # We use these pairs to get proper python type from marshmallow type.
@@ -86,6 +87,7 @@ MARSHMALLOW_TO_PY_TYPES_PAIRS = [
     (fields.Number, decimal.Decimal),
     (fields.IP, str),
     (fields.IPInterface, str),
+    (fields.Constant, fields._ContantT),
     # This one is here just for completeness sake and to check for
     # unknown marshmallow fields more cleanly.
     (fields.Nested, dict),
